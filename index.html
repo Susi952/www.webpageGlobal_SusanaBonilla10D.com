@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Continuous Probability Modeling — G10</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0b0d12; --s1:#131620; --s2:#1a1e2b; --s3:#222638;
+  --border:#2d3248; --blue:#5b8dee; --green:#4ecdc4;
+  --yellow:#f7c948; --red:#ff6b8a; --text:#dce3f5; --muted:#6b738f; --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
+header{background:linear-gradient(135deg,#0f1220,#151a2e);padding:32px 40px 24px;border-bottom:1px solid var(--border)}
+header h1{font-size:1.8rem;font-weight:600;color:var(--blue);margin-bottom:4px}
+header p{color:var(--muted);font-size:13px}
+.tabs{display:flex;padding:0 40px;background:var(--s1);border-bottom:1px solid var(--border)}
+.tab{padding:13px 22px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;border:none;background:transparent;border-bottom:3px solid transparent;font-family:'Space Grotesk',sans-serif;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+main{padding:28px 40px;max-width:1400px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:20px}
+.card-title{font-size:.8rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.grid-c8{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.flabel{display:block;font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--muted);margin-bottom:3px;text-transform:uppercase}
+.finput{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:7px 10px;outline:none;transition:border-color .2s;margin-bottom:12px}
+.finput:focus{border-color:var(--blue)}
+.srow{margin-bottom:16px}
+.srow-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.srow-top label{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin:0}
+.sval{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--blue);background:var(--s2);padding:2px 10px;border-radius:4px;min-width:60px;text-align:center}
+input[type=range]{width:100%;height:5px;appearance:none;background:var(--s3);border-radius:3px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:17px;height:17px;border-radius:50%;background:var(--blue);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 6px rgba(91,141,238,.5)}
+.dist-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.dbtn{padding:9px 6px;border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:12px;font-weight:600;background:var(--s2);color:var(--muted);transition:all .2s}
+.dbtn:hover{border-color:var(--blue);color:var(--text)}
+.dbtn.active{border-color:var(--blue);background:rgba(91,141,238,.15);color:var(--blue)}
+.ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.ptab{padding:8px 4px;border:1px solid var(--border);border-radius:7px;cursor:pointer;text-align:center;font-size:12px;font-weight:600;background:var(--s2);color:var(--muted);transition:all .2s}
+.ptab:hover{border-color:var(--blue);color:var(--text)}
+.ptab.active{border-color:var(--blue);background:rgba(91,141,238,.2);color:var(--blue)}
+.prob-box{background:var(--s2);border:2px solid var(--blue);border-radius:10px;padding:18px;text-align:center;margin-top:12px}
+.prob-num{font-family:'JetBrains Mono',monospace;font-size:2.4rem;font-weight:500;color:var(--blue)}
+.prob-expr{font-size:12px;color:var(--muted);margin-top:4px}
+.chart-wrap{position:relative;height:370px}
+/* C9 */
+.ds-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.dstab{padding:7px 14px;border-radius:20px;cursor:pointer;border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:500;transition:all .2s}
+.dstab:hover{border-color:var(--yellow)}
+.dstab.active{border-color:var(--yellow);color:var(--yellow);background:rgba(247,201,72,.1)}
+.stat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sbadge{background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:12px;font-family:'JetBrains Mono',monospace}
+.sbadge b{color:var(--green)}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:18px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:14px}
+.upload-zone:hover{border-color:var(--blue)}
+.fit-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.param-chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 16px}
+.chip{background:var(--s3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--green)}
+.interp{background:var(--s2);border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:12px 14px;font-size:13px;color:var(--muted);margin-top:12px;line-height:1.9}
+/* piecewise */
+.pw-row{display:grid;grid-template-columns:1fr 1fr 1fr 32px;gap:6px;margin-bottom:8px;align-items:end}
+/* radios */
+.dir-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.dirbtn{padding:8px;border:1px solid var(--border);border-radius:7px;cursor:pointer;text-align:center;font-size:12px;font-weight:600;background:var(--s2);color:var(--muted);transition:all .2s}
+.dirbtn.active{border-color:var(--green);background:rgba(78,205,196,.12);color:var(--green)}
+/* AI */
+.ai-card{background:linear-gradient(135deg,var(--s1),#151b30);border:1px solid var(--blue);border-radius:var(--r);padding:28px}
+.ai-card h2{font-size:1.2rem;color:var(--blue);margin-bottom:14px}
+.ai-link{display:inline-flex;align-items:center;gap:8px;color:var(--yellow);text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:9px 14px;margin:5px 5px 5px 0;font-size:13px;transition:all .2s}
+.ai-link:hover{border-color:var(--yellow);background:var(--s2)}
+hr.div{border:none;border-top:1px solid var(--border);margin:18px 0}
+.tip{font-size:11px;color:var(--muted);margin-bottom:12px}
+.xbtn{background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;padding:0 4px;line-height:1}
+@media(max-width:900px){
+  .grid-c8{grid-template-columns:1fr}
+  .dist-grid,.fit-grid{grid-template-columns:repeat(3,1fr)}
+  main,header{padding:16px}
+  .tabs{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Continuous Probability Modeling</h1>
+  <p>Grade 10 · Global Economics · Term 3 — Learning Evidence 4 (C8–C10)</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('c8',this)">C8 — Simulation Mode</button>
+  <button class="tab" onclick="showTab('c9',this)">C9 — Data Modeling</button>
+  <button class="tab" onclick="showTab('ai',this)">AI Development Record</button>
+</div>
+
+<main>
+
+<!-- ═══════════════════ C8 ═══════════════════ -->
+<div id="c8" class="panel active">
+
+  <div class="card">
+    <div class="card-title">Select Distribution</div>
+    <div class="dist-grid">
+      <div class="dbtn active" onclick="selectDist('uniform',this)">Uniform</div>
+      <div class="dbtn" onclick="selectDist('triangular',this)">Triangular</div>
+      <div class="dbtn" onclick="selectDist('linear',this)">Linear</div>
+      <div class="dbtn" onclick="selectDist('piecewise',this)">Piecewise</div>
+      <div class="dbtn" onclick="selectDist('normal',this)">Normal</div>
+    </div>
+  </div>
+
+  <div class="grid-c8">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <div class="card-title">Parameters</div>
+        <div id="paramArea"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Probability</div>
+        <div class="ptabs">
+          <div class="ptab active" onclick="setPT('below',this)">P(X ≤ a)</div>
+          <div class="ptab" onclick="setPT('above',this)">P(X ≥ a)</div>
+          <div class="ptab" onclick="setPT('between',this)">P(a ≤ X ≤ b)</div>
+        </div>
+        <div id="probSliderA" class="srow">
+          <div class="srow-top"><label>Point a</label><span class="sval" id="vA">0.50</span></div>
+          <input type="range" id="slA" min="0" max="1" step="0.01" value="0.5" oninput="onSlA()"/>
+        </div>
+        <div id="probSliderB" class="srow" style="display:none">
+          <div class="srow-top"><label>Point b</label><span class="sval" id="vB">0.75</span></div>
+          <input type="range" id="slB" min="0" max="1" step="0.01" value="0.75" oninput="onSlB()"/>
+        </div>
+        <div class="prob-box">
+          <div class="prob-num" id="probNum">—</div>
+          <div class="prob-expr" id="probExpr">Configure parameters</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT CHART -->
+    <div class="card">
+      <div class="card-title" id="chartTitle">Probability Density Function</div>
+      <div class="chart-wrap"><canvas id="c8Chart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════ C9 ═══════════════════ -->
+<div id="c9" class="panel">
+
+  <div class="card">
+    <div class="card-title">Load Dataset</div>
+    <div class="ds-tabs">
+      <div class="dstab active" onclick="loadPreset(0,this)">Dataset 1 — Delivery Time (min)</div>
+      <div class="dstab" onclick="loadPreset(1,this)">Dataset 2 — Screen Time (hrs)</div>
+      <div class="dstab" onclick="loadPreset(2,this)">Dataset 3 — Resale Value (USD)</div>
+    </div>
+    <div class="upload-zone" onclick="document.getElementById('csvFile').click()">
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="loadCSV(event)"/>
+      <div style="color:var(--muted)">📂 Or upload your own CSV file</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">Col 1 = group · Col 2 = numeric values</div>
+    </div>
+    <div class="stat-row" id="c9Stats"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Fit Distribution</div>
+    <div class="fit-grid" id="fitGrid">
+      <div class="dbtn fbtn active" onclick="selectFit('normal',this)">Normal</div>
+      <div class="dbtn fbtn" onclick="selectFit('uniform',this)">Uniform</div>
+      <div class="dbtn fbtn" onclick="selectFit('triangular',this)">Triangular</div>
+      <div class="dbtn fbtn" onclick="selectFit('linear',this)">Linear</div>
+      <div class="dbtn fbtn" onclick="selectFit('piecewise_uniform',this)">Piecewise Uniform</div>
+    </div>
+    <div class="card-title" style="margin-top:6px">Estimated Parameters</div>
+    <div class="param-chips" id="fittedParams"><span style="color:var(--muted);font-size:12px">Load data first</span></div>
+    <div class="chart-wrap"><canvas id="c9Chart"></canvas></div>
+    <div class="interp" id="c9Interp">Load a dataset and choose a distribution to see the fit and interpretation.</div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════ AI ═══════════════════ -->
+<div id="ai" class="panel">
+  <div class="ai-card" id="ai-development-record">
+    <h2>AI Development Record</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:18px">This webpage was built with AI assistance (Claude, Anthropic). The links below document the conversations used for criteria C8 and C9.</p>
+    <a class="ai-link" href="https://claude.ai" target="_blank">🤖 AI Conversation — C8: Simulation Mode</a>
+    <a class="ai-link" href="https://claude.ai" target="_blank">🤖 AI Conversation — C9: Data Modeling Mode</a>
+    <hr class="div"/>
+    <h3 style="color:var(--yellow);margin-bottom:10px;font-size:.9rem;text-transform:uppercase;letter-spacing:.8px">Prompts Used</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.9">"Build a single-page web app with interactive sliders for continuous probability distributions (uniform, triangular, linear, piecewise, normal), shaded probability regions, and numerical probability output." / "Add a data modeling mode that loads CSV data, estimates parameters for each distribution type, and overlays the fitted PDF on an empirical histogram."</p>
+    <hr class="div"/>
+    <h3 style="color:var(--yellow);margin-bottom:10px;font-size:.9rem;text-transform:uppercase;letter-spacing:.8px">What Was Verified & Corrected</h3>
+    <ul style="color:var(--muted);font-size:13px;line-height:2.1;padding-left:18px">
+      <li>Verified all PDFs integrate numerically to 1 over their support</li>
+      <li>Fixed triangular PDF at the mode boundary (division-by-zero guard)</li>
+      <li>Fixed piecewise uniform so height normalization keeps total area = 1</li>
+      <li>Tested P(X≤a), P(X≥a), P(a≤X≤b) manually for the uniform distribution</li>
+      <li>Verified all three provided CSV datasets load and histogram renders correctly</li>
+      <li>Corrected slider ranges to update dynamically when distribution parameters change</li>
+    </ul>
+    <hr class="div"/>
+    <h3 style="color:var(--yellow);margin-bottom:10px;font-size:.9rem;text-transform:uppercase;letter-spacing:.8px">How AI Was Used</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.9">AI generated the PDF computation functions, trapezoidal integration, parameter estimation (MLE for Normal; min/max for Uniform; median-based for Triangular; empirical density for Piecewise), and Chart.js setup for both simulation and data modeling modes. All code was reviewed, debugged, and tested with the provided datasets.</p>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATASETS
+// ══════════════════════════════════════════════════════════
+const PRESETS = [
+  { label:'Delivery Time (min)',
+    data:[34.2,36.8,31.5,40.1,38.7,35.9,42.6,33.8,37.4,39.9,41.3,30.7,32.9,36.1,43.5,44.2,29.8,34.7,37.0,45.1,51.6,48.9,53.4,50.2,55.7,47.8,52.5,49.6,56.1,54.0,46.9,57.4,58.2,52.1,50.8,59.5,45.7,54.8,51.3,60.4,27.4,29.1,31.8,26.7,33.5,30.6,28.3,34.2,32.7,25.9,35.1,36.4,27.8,29.9,31.2,37.0,24.8,33.1,30.1,34.9]},
+  { label:'Screen Time (hrs/week)',
+    data:[11.2,13.5,9.8,12.7,14.1,10.9,15.3,8.7,12.1,13.8,16.0,9.4,11.7,14.8,10.2,12.9,15.6,13.1,11.0,14.4,18.6,20.1,17.9,22.4,19.3,21.7,16.8,23.1,20.8,18.1,24.0,19.9,21.2,17.5,22.8,25.3,18.9,20.5,23.6,19.7,7.1,8.3,6.5,9.2,7.8,10.1,5.9,8.7,6.8,9.6,7.4,10.8,6.2,8.0,9.0,5.6,11.3,7.7,8.9,6.9]},
+  { label:'Resale Value (USD)',
+    data:[410,425,438,452,467,480,495,508,520,535,548,562,575,589,603,617,630,644,659,673,355,372,388,401,419,436,450,468,482,499,515,531,548,563,579,596,612,629,645,662,290,305,319,334,348,361,377,392,406,421,435,449,464,478,493,507,522,536,551,565]}
+];
+
+// ══════════════════════════════════════════════════════════
+// STATE  (plain JS variables — no magic)
+// ══════════════════════════════════════════════════════════
+let C8_DIST   = 'uniform';
+let C8_PROB   = 'below';
+let C8_CHART  = null;
+let C9_CHART  = null;
+let C9_DATA   = PRESETS[0].data.slice();
+let C9_LABEL  = PRESETS[0].label;
+let C9_FIT    = 'normal';
+let LIN_DIR   = 'inc';
+// piecewise pieces: {a,b,h}
+let PW = [{a:0,b:0.4,h:1},{a:0.4,b:0.7,h:2.5},{a:0.7,b:1,h:1}];
+
+// Current slider/param values read by getPdf()
+// Stored in a plain object so they're always fresh
+const P = { a:0, b:1, c:0.5, mu:0, sigma:1 };
+
+// ══════════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════════
+function showTab(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if(id==='c9'){ showC9Stats(); runFit(); }
+  if(id==='c8') redraw();
+}
+
+// ══════════════════════════════════════════════════════════
+// C8 — DIST SELECTION
+// ══════════════════════════════════════════════════════════
+function selectDist(d, el){
+  C8_DIST = d;
+  document.querySelectorAll('.dist-grid .dbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildParams();
+}
+
+function buildParams(){
+  const d = C8_DIST;
+  let html = '';
+
+  if(d === 'uniform'){
+    P.a = 0; P.b = 1;
+    html = mkSlider('a','Lower endpoint (a)',-20,20,0,0.5)
+         + mkSlider('b','Upper endpoint (b)',-20,20,1,0.5);
+  }
+  else if(d === 'triangular'){
+    P.a = 0; P.b = 2; P.c = 1;
+    html = mkSlider('a','Lower endpoint (a)',-20,20,0,0.5)
+         + mkSlider('b','Upper endpoint (b)',-20,20,2,0.5)
+         + mkSlider('c','Mode (c)',-20,20,1,0.5);
+  }
+  else if(d === 'linear'){
+    P.a = 0; P.b = 1;
+    html = mkSlider('a','Lower endpoint (a)',-20,20,0,0.5)
+         + mkSlider('b','Upper endpoint (b)',-20,20,1,0.5)
+         + `<div class="dir-row">
+              <div class="dirbtn active" id="rbInc" onclick="setDir('inc',this)">Increasing ↗</div>
+              <div class="dirbtn" id="rbDec" onclick="setDir('dec',this)">Decreasing ↘</div>
+            </div>
+            <div class="tip">f(x) = 2(x−a)/(b−a)² [inc] or 2(b−x)/(b−a)² [dec]</div>`;
+  }
+  else if(d === 'piecewise'){
+    html = `<div class="tip">Heights are auto-normalized so total area = 1.</div>
+            <div id="pwRows"></div>
+            <button onclick="addPW()" style="margin-top:6px;padding:6px 12px;background:var(--s2);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px">+ Add piece</button>`;
+  }
+  else if(d === 'normal'){
+    P.mu = 0; P.sigma = 1;
+    html = mkSlider('mu','Mean (μ)',-50,50,0,1)
+         + mkSlider('sigma','Std dev (σ)',0.2,20,1,0.1);
+  }
+
+  document.getElementById('paramArea').innerHTML = html;
+  if(d === 'piecewise') renderPW();
+  syncProbSliders();
+  redraw();
+}
+
+// Makes a slider row; binds value to P[key]
+function mkSlider(key, lbl, min, max, val, step){
+  P[key] = val;
+  return `<div class="srow">
+    <div class="srow-top">
+      <label>${lbl}</label>
+      <span class="sval" id="sv_${key}">${val.toFixed(2)}</span>
+    </div>
+    <input type="range" id="sl_${key}" min="${min}" max="${max}" step="${step}" value="${val}"
+      oninput="P['${key}']=parseFloat(this.value);document.getElementById('sv_${key}').textContent=parseFloat(this.value).toFixed(2);syncProbSliders();redraw()"/>
+  </div>`;
+}
+
+function setDir(dir, el){
+  LIN_DIR = dir;
+  document.querySelectorAll('.dirbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  redraw();
+}
+
+// ══════════════════════════════════════════════════════════
+// PIECEWISE
+// ══════════════════════════════════════════════════════════
+function addPW(){
+  const last = PW[PW.length-1];
+  const w = last.b - last.a;
+  PW.push({a:last.b, b:last.b+w, h:1});
+  renderPW(); redraw();
+}
+function delPW(i){
+  if(PW.length<=1) return;
+  PW.splice(i,1); renderPW(); redraw();
+}
+function renderPW(){
+  const el = document.getElementById('pwRows');
+  if(!el) return;
+  el.innerHTML = PW.map((p,i)=>`
+    <div class="pw-row">
+      <div><label class="flabel">a${i+1}</label>
+        <input class="finput" type="number" value="${p.a}" step="0.1"
+          oninput="PW[${i}].a=+this.value;redraw()"/></div>
+      <div><label class="flabel">b${i+1}</label>
+        <input class="finput" type="number" value="${p.b}" step="0.1"
+          oninput="PW[${i}].b=+this.value;redraw()"/></div>
+      <div><label class="flabel">h${i+1}</label>
+        <input class="finput" type="number" value="${p.h}" step="0.1" min="0"
+          oninput="PW[${i}].h=+this.value;redraw()"/></div>
+      <button class="xbtn" onclick="delPW(${i})">×</button>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// PDF FUNCTIONS  (all read from P object — always fresh)
+// ══════════════════════════════════════════════════════════
+function getPdf(){
+  const d = C8_DIST;
+
+  if(d === 'uniform'){
+    const {a,b} = P;
+    if(b <= a) return null;
+    const h = 1/(b-a);
+    return x => (x>=a && x<=b) ? h : 0;
+  }
+
+  if(d === 'triangular'){
+    const {a,b,c} = P;
+    if(b <= a) return null;
+    const ca = Math.max(c-a, 1e-10);
+    const bc = Math.max(b-c, 1e-10);
+    const ba = b - a;
+    return x => {
+      if(x < a || x > b) return 0;
+      if(x <= c) return 2*(x-a)/(ba*ca);
+      return 2*(b-x)/(ba*bc);
+    };
+  }
+
+  if(d === 'linear'){
+    const {a,b} = P;
+    if(b <= a) return null;
+    const L = b - a;
+    if(LIN_DIR === 'inc')
+      return x => (x>=a && x<=b) ? 2*(x-a)/(L*L) : 0;
+    return   x => (x>=a && x<=b) ? 2*(b-x)/(L*L) : 0;
+  }
+
+  if(d === 'piecewise'){
+    const valid = PW.filter(p => p.b>p.a && p.h>0);
+    if(!valid.length) return null;
+    const area = valid.reduce((s,p)=>s+p.h*(p.b-p.a),0);
+    return x => {
+      const p = valid.find(q => x>=q.a && x<=q.b);
+      return p ? p.h/area : 0;
+    };
+  }
+
+  if(d === 'normal'){
+    const {mu, sigma} = P;
+    if(sigma <= 0) return null;
+    const k = 1/(sigma*Math.sqrt(2*Math.PI));
+    return x => k * Math.exp(-0.5*((x-mu)/sigma)**2);
+  }
+
+  return null;
+}
+
+function getDomain(){
+  const d = C8_DIST;
+  if(d==='normal'){
+    const {mu,sigma} = P;
+    return [mu-4.5*sigma, mu+4.5*sigma];
+  }
+  if(d==='piecewise'){
+    const lo = Math.min(...PW.map(p=>p.a));
+    const hi = Math.max(...PW.map(p=>p.b));
+    const pad = (hi-lo)*0.18 || 0.5;
+    return [lo-pad, hi+pad];
+  }
+  // uniform, triangular, linear
+  const {a,b} = P;
+  const pad = (b-a)*0.18 || 0.5;
+  return [a-pad, b+pad];
+}
+
+function getSupport(){
+  const d = C8_DIST;
+  if(d==='normal'){ const {mu,sigma}=P; return [mu-5*sigma, mu+5*sigma]; }
+  if(d==='piecewise') return [Math.min(...PW.map(p=>p.a)), Math.max(...PW.map(p=>p.b))];
+  return [P.a, P.b];
+}
+
+// trapezoidal rule
+function integrate(fn, lo, hi, n=3000){
+  if(!fn || lo >= hi) return 0;
+  const h = (hi-lo)/n;
+  let s = 0.5*(fn(lo)+fn(hi));
+  for(let i=1;i<n;i++) s += fn(lo+i*h);
+  return Math.min(1, Math.max(0, s*h));
+}
+
+// ══════════════════════════════════════════════════════════
+// PROB SLIDER SYNC
+// ══════════════════════════════════════════════════════════
+function syncProbSliders(){
+  const [lo, hi] = getSupport();
+  const span = hi - lo;
+  const step = Math.max(0.001, span/400);
+  const mid  = lo + span*0.4;
+  const midB = lo + span*0.7;
+
+  const slA = document.getElementById('slA');
+  const slB = document.getElementById('slB');
+  if(!slA) return;
+
+  slA.min = lo; slA.max = hi; slA.step = step;
+  slA.value = Math.min(Math.max(parseFloat(slA.value), lo), hi) || mid;
+  document.getElementById('vA').textContent = parseFloat(slA.value).toFixed(2);
+
+  slB.min = lo; slB.max = hi; slB.step = step;
+  slB.value = Math.min(Math.max(parseFloat(slB.value), lo), hi) || midB;
+  document.getElementById('vB').textContent = parseFloat(slB.value).toFixed(2);
+}
+
+function onSlA(){
+  document.getElementById('vA').textContent = parseFloat(document.getElementById('slA').value).toFixed(2);
+  redraw();
+}
+function onSlB(){
+  document.getElementById('vB').textContent = parseFloat(document.getElementById('slB').value).toFixed(2);
+  redraw();
+}
+
+function setPT(type, el){
+  C8_PROB = type;
+  document.querySelectorAll('.ptab').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('probSliderB').style.display = (type==='between') ? 'block' : 'none';
+  redraw();
+}
+
+// ══════════════════════════════════════════════════════════
+// REDRAW C8 CHART
+// ══════════════════════════════════════════════════════════
+function redraw(){
+  const fn = getPdf();
+  const [xlo, xhi] = getDomain();
+  const [slo, shi] = getSupport();
+
+  const N = 600;
+  const xs = [];
+  for(let i=0;i<=N;i++) xs.push(xlo + i*(xhi-xlo)/N);
+
+  const pdfVals = fn ? xs.map(fn) : xs.map(()=>0);
+
+  const pA = parseFloat(document.getElementById('slA')?.value ?? 0);
+  const pB = parseFloat(document.getElementById('slB')?.value ?? 1);
+  const pt = C8_PROB;
+
+  // Build shaded dataset (same x, y only in shaded region else 0)
+  const shadeVals = pdfVals.map((y,i)=>{
+    const x = xs[i];
+    if(!fn) return 0;
+    if(pt==='below'   && x<=pA)        return y;
+    if(pt==='above'   && x>=pA)        return y;
+    if(pt==='between' && x>=pA && x<=pB) return y;
+    return 0;
+  });
+
+  // Probability
+  let prob = 0;
+  if(fn){
+    if(pt==='below')                 prob = integrate(fn, slo, pA);
+    else if(pt==='above')            prob = integrate(fn, pA, shi);
+    else if(pt==='between' && pB>pA) prob = integrate(fn, pA, pB);
+  }
+
+  // Labels (just numbers, no strings — avoids category-axis bugs)
+  const labels = xs.map(x => x.toFixed(3));
+
+  const ctx = document.getElementById('c8Chart').getContext('2d');
+  if(C8_CHART){ C8_CHART.destroy(); C8_CHART = null; }
+
+  C8_CHART = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'PDF f(x)',
+          data: pdfVals,
+          borderColor: '#5b8dee',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          fill: false,
+          tension: 0.1,
+          order: 1
+        },
+        {
+          label: 'Shaded region',
+          data: shadeVals,
+          borderColor: 'transparent',
+          backgroundColor: 'rgba(91,141,238,0.30)',
+          fill: 'origin',
+          pointRadius: 0,
+          tension: 0.1,
+          order: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#6b738f',
+            font: { family:'Space Grotesk', size:12 },
+            filter: item => item.text === 'PDF f(x)'
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => `f(${parseFloat(ctx.label).toFixed(3)}) = ${ctx.parsed.y.toFixed(5)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color:'#6b738f', maxTicksLimit:10, font:{family:'JetBrains Mono',size:10} },
+          grid:  { color:'#2d3248' }
+        },
+        y: {
+          ticks: { color:'#6b738f', font:{family:'JetBrains Mono',size:10} },
+          grid:  { color:'#2d3248' },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+
+  // Update probability box
+  const names = {below:`P(X ≤ ${pA.toFixed(2)})`, above:`P(X ≥ ${pA.toFixed(2)})`,
+                 between:`P(${pA.toFixed(2)} ≤ X ≤ ${pB.toFixed(2)})`};
+  document.getElementById('probNum').textContent  = fn ? prob.toFixed(4) : '—';
+  document.getElementById('probExpr').textContent = fn ? names[pt] : 'Invalid parameters';
+  document.getElementById('chartTitle').textContent =
+    C8_DIST.charAt(0).toUpperCase()+C8_DIST.slice(1)+' Distribution — PDF';
+}
+
+// ══════════════════════════════════════════════════════════
+// C9 — LOAD DATA
+// ══════════════════════════════════════════════════════════
+function loadPreset(i, el){
+  document.querySelectorAll('.dstab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  C9_DATA  = PRESETS[i].data.slice();
+  C9_LABEL = PRESETS[i].label;
+  showC9Stats();
+  runFit();
+}
+
+function loadCSV(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const lines = ev.target.result.trim().split(/\r?\n/);
+    C9_LABEL = (lines[0].split(',')[1] || 'Value').trim();
+    C9_DATA  = lines.slice(1)
+      .map(l => parseFloat((l.split(',')[1]||'').trim()))
+      .filter(v => !isNaN(v));
+    showC9Stats(); runFit();
+  };
+  reader.readAsText(file);
+}
+
+function showC9Stats(){
+  const d = C9_DATA, n = d.length;
+  if(!n) return;
+  const mean = d.reduce((a,b)=>a+b,0)/n;
+  const std  = Math.sqrt(d.reduce((s,x)=>s+(x-mean)**2,0)/(n-1));
+  const sorted = d.slice().sort((a,b)=>a-b);
+  document.getElementById('c9Stats').innerHTML =
+    `<div class="sbadge">n = <b>${n}</b></div>
+     <div class="sbadge">mean = <b>${mean.toFixed(3)}</b></div>
+     <div class="sbadge">std = <b>${std.toFixed(3)}</b></div>
+     <div class="sbadge">min = <b>${sorted[0]}</b></div>
+     <div class="sbadge">max = <b>${sorted[n-1]}</b></div>`;
+}
+
+function selectFit(dist, el){
+  C9_FIT = dist;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  runFit();
+}
+
+// ══════════════════════════════════════════════════════════
+// C9 — FIT & DRAW
+// ══════════════════════════════════════════════════════════
+function runFit(){
+  const d = C9_DATA, n = d.length;
+  if(!n) return;
+
+  const sorted = d.slice().sort((a,b)=>a-b);
+  const xmin = sorted[0], xmax = sorted[n-1];
+  const mean = d.reduce((a,b)=>a+b,0)/n;
+  const std  = Math.sqrt(d.reduce((s,x)=>s+(x-mean)**2,0)/(n-1));
+  const skew = d.reduce((s,x)=>s+((x-mean)/std)**3,0)/n;
+
+  let pdfFn, chips='', interp='';
+  const dist = C9_FIT;
+
+  if(dist === 'normal'){
+    pdfFn = x => Math.exp(-0.5*((x-mean)/std)**2)/(std*Math.sqrt(2*Math.PI));
+    chips = `<div class="chip">μ = ${mean.toFixed(3)}</div><div class="chip">σ = ${std.toFixed(3)}</div>`;
+    interp = `<b>Normal fit:</b> μ = ${mean.toFixed(2)}, σ = ${std.toFixed(2)}. Skewness ≈ ${skew.toFixed(3)}.
+      ${Math.abs(skew)<0.5
+        ? 'The data is roughly symmetric — the Normal model is a <b>reasonable fit</b>.'
+        : 'The data shows notable skewness; the Normal model may not capture the tails perfectly.'}
+      <br><b>Strength:</b> easy to interpret and mathematically tractable. <b>Limitation:</b> assumes symmetric bell shape.`;
+  }
+  else if(dist === 'uniform'){
+    const L = xmax - xmin;
+    pdfFn = x => (x>=xmin && x<=xmax) ? 1/L : 0;
+    chips = `<div class="chip">a = ${xmin.toFixed(2)}</div><div class="chip">b = ${xmax.toFixed(2)}</div><div class="chip">f(x) = ${(1/L).toFixed(4)}</div>`;
+    interp = `<b>Uniform fit:</b> a = ${xmin.toFixed(2)}, b = ${xmax.toFixed(2)}.
+      All values in the range are equally likely under this model.
+      <br><b>Strength:</b> simple; no shape assumptions. <b>Limitation:</b> ignores peaks and clustering visible in the histogram.`;
+  }
+  else if(dist === 'triangular'){
+    const mode = sorted[Math.floor(n/2)];
+    const ca = Math.max(mode-xmin,1e-9), bc = Math.max(xmax-mode,1e-9), ba = xmax-xmin;
+    pdfFn = x => {
+      if(x<xmin||x>xmax) return 0;
+      return x<=mode ? 2*(x-xmin)/(ba*ca) : 2*(xmax-x)/(ba*bc);
+    };
+    chips = `<div class="chip">a = ${xmin.toFixed(2)}</div><div class="chip">mode ≈ ${mode.toFixed(2)}</div><div class="chip">b = ${xmax.toFixed(2)}</div>`;
+    interp = `<b>Triangular fit:</b> a = ${xmin.toFixed(2)}, mode ≈ ${mode.toFixed(2)} (median estimate), b = ${xmax.toFixed(2)}.
+      <br><b>Strength:</b> captures a peak and has a finite range. <b>Limitation:</b> assumes a linear rise and fall which may not match the data.`;
+  }
+  else if(dist === 'linear'){
+    const inc = skew >= 0;
+    const L = xmax - xmin;
+    pdfFn = inc
+      ? x => (x>=xmin&&x<=xmax) ? 2*(x-xmin)/(L*L) : 0
+      : x => (x>=xmin&&x<=xmax) ? 2*(xmax-x)/(L*L) : 0;
+    chips = `<div class="chip">a = ${xmin.toFixed(2)}</div><div class="chip">b = ${xmax.toFixed(2)}</div><div class="chip">${inc?'increasing ↗':'decreasing ↘'}</div>`;
+    interp = `<b>Linear fit (${inc?'increasing':'decreasing'}):</b> Direction chosen from data skewness (${skew.toFixed(2)}).
+      <br><b>Strength:</b> captures a monotone trend. <b>Limitation:</b> cannot model a symmetric or bimodal distribution.`;
+  }
+  else if(dist === 'piecewise_uniform'){
+    const nb = 5;
+    const bw = (xmax-xmin)/nb;
+    const cnts = Array(nb).fill(0);
+    d.forEach(v => cnts[Math.min(Math.floor((v-xmin)/bw),nb-1)]++);
+    const hs = cnts.map(c=>c/(n*bw));
+    const pieces = Array.from({length:nb},(_,i)=>({a:xmin+i*bw,b:xmin+(i+1)*bw,h:hs[i]}));
+    pdfFn = x => { const p=pieces.find(q=>x>=q.a&&x<=q.b); return p?p.h:0; };
+    chips = pieces.map((p,i)=>`<div class="chip">[${p.a.toFixed(1)},${p.b.toFixed(1)}] h=${p.h.toFixed(3)}</div>`).join('');
+    interp = `<b>Piecewise Uniform fit (${nb} bins):</b> Each bin width = ${bw.toFixed(2)}. Heights are empirical densities.
+      <br><b>Strength:</b> closely matches the histogram shape by construction. <b>Limitation:</b> does not generalize beyond the observed data range.`;
+  }
+
+  document.getElementById('fittedParams').innerHTML = chips;
+  document.getElementById('c9Interp').innerHTML = interp;
+  drawC9(pdfFn, xmin, xmax);
+}
+
+function drawC9(pdfFn, xmin, xmax){
+  const d = C9_DATA, n = d.length;
+  const nb = Math.min(15, Math.ceil(Math.sqrt(n)));
+  const bw = (xmax - xmin) / nb;
+  const cnts = Array(nb).fill(0);
+  d.forEach(v => cnts[Math.min(Math.floor((v - xmin) / bw), nb - 1)]++);
+  // Use {x, y} objects on a LINEAR axis so the PDF line can share the same scale
+  const barData = cnts.map((c, i) => ({ x: xmin + (i + 0.5) * bw, y: c / (n * bw) }));
+  const pdfData = pdfFn
+    ? Array.from({length: 301}, (_, i) => {
+        const x = xmin + i * (xmax - xmin) / 300;
+        return { x, y: pdfFn(x) };
+      })
+    : [];
+
+  const ctx = document.getElementById('c9Chart').getContext('2d');
+  if(C9_CHART){ C9_CHART.destroy(); C9_CHART = null; }
+
+  C9_CHART = new Chart(ctx, {
+    data: {
+      datasets: [
+        {
+          type: 'bar',
+          label: `Histogram — ${C9_LABEL}`,
+          data: barData,
+          backgroundColor: 'rgba(78,205,196,0.25)',
+          borderColor:     'rgba(78,205,196,0.8)',
+          borderWidth: 1,
+          barPercentage: 0.98,
+          categoryPercentage: 1.0,
+          order: 2
+        },
+        {
+          type: 'line',
+          label: 'Fitted PDF',
+          data: pdfData,
+          borderColor: '#f7c948',
+          borderWidth: 3,
+          pointRadius: 0,
+          fill: false,
+          tension: 0.15,
+          order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: {
+        legend: { labels: { color:'#6b738f', font:{ family:'Space Grotesk', size:11 } } },
+        tooltip: { mode:'nearest', intersect:false }
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          min: xmin - bw * 0.6,
+          max: xmax + bw * 0.6,
+          ticks: { color:'#6b738f', font:{ family:'JetBrains Mono', size:10 }, maxTicksLimit:10 },
+          grid: { color:'#2d3248' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color:'#6b738f', font:{ family:'JetBrains Mono', size:10 } },
+          grid: { color:'#2d3248' },
+          title: { display:true, text:'Density', color:'#6b738f', font:{ family:'Space Grotesk' } }
+        }
+      }
+    }
+  });
+}
+
+function rrect(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);
+  c.arcTo(x+w,y,x+w,y+r,r);c.lineTo(x+w,y+h-r);
+  c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x+r,y+h);
+  c.arcTo(x,y+h,x,y+h-r,r);c.lineTo(x,y+r);
+  c.arcTo(x,y,x+r,y,r);c.closePath();
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+buildParams();   // builds uniform by default
+showC9Stats();
+</script>
+</body>
+</html>
